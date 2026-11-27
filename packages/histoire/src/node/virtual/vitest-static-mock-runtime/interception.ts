@@ -3,10 +3,6 @@ import { findStaticMockLoaderImportUrl, getTimestampedMockUrl } from './mock-url
 import { getImportSpecifiers } from './module-ids.js'
 import { waitForServiceWorkerController } from './service-worker.js'
 
-/** Runs native dynamic import without Vite rewriting it through Vitest's wrapper. */
-// eslint-disable-next-line no-new-func -- deliberate: hides the import() from Vite's transform so it stays native
-const nativeDynamicImport = new Function('url', 'return import(url)') as <T>(url: string) => Promise<T>
-
 /**
  * Extends Vitest's mock queue so imports wait for MSW to control the page.
  *
@@ -40,7 +36,8 @@ export function enableStaticPreviewMockInterception(mocker: StaticPreviewMocker)
     if (mockUrl) {
       return originalWrapDynamicImport(async () => {
         await waitForServiceWorkerController()
-        return await nativeDynamicImport(getTimestampedMockUrl(mockUrl))
+        /** Native dynamic import without Vite rewriting it through Vitest's wrapper. */
+        return await import(/* @vite-ignore */ getTimestampedMockUrl(mockUrl))
       })
     }
 
